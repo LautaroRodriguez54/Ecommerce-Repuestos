@@ -1,12 +1,11 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import ChevronLeft from "../icon/ChevronLeft";
-import ChevronRight from "../icon/ChevronRight";
-import ChevronLeftDouble from "../icon/ChevronLeftDouble";
-import ChevronRightDouble from "../icon/ChevronRightDouble";
-import styles from "../admin/admin.module.css";
-import { Button } from "../ui/Button/Button";
+import { useState, useEffect } from "react";
+import ChevronLeft from "../../icon/ChevronLeft";
+import ChevronRight from "../../icon/ChevronRight";
+import ChevronLeftDouble from "../../icon/ChevronLeftDouble";
+import ChevronRightDouble from "../../icon/ChevronRightDouble";
+import styles from "../../admin/admin.module.css";
+import { Button } from "../Button/Button";
 
 type PaginationProps<T> = {
   itemsPerPage: number;

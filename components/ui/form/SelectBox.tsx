@@ -16,12 +16,19 @@ export const SelectBox = ({
           {label}
         </label>
       )}
+
       <select className={style.input} value={value} onChange={onChange}>
-        {option.map((item, i) => (
-          <option value={item} key={i}>
-            {item}
-          </option>
-        ))}
+        {option.map((item, index) => {
+          const optionValue = typeof item === "string" ? item : item.value;
+
+          const optionLabel = typeof item === "string" ? item : item.label;
+
+          return (
+            <option value={optionValue} key={index}>
+              {optionLabel}
+            </option>
+          );
+        })}
       </select>
     </div>
   );

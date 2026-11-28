@@ -1,6 +1,21 @@
-
 import Link from "next/link";
+import type { ReactNode, MouseEventHandler, ComponentType } from "react";
 import styles from "../ui.module.css";
+
+type ButtonProps = {
+  buttonText: ReactNode;
+  linkHref?: string;
+  isMobile?: boolean;
+  isButton?: boolean;
+  variant?: string;
+  rounded?: boolean;
+  squared?: boolean;
+  Icon?: ComponentType | null;
+  isSelected?: boolean;
+  type?: string;
+  disabled?: boolean;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+};
 
 export const Button = ({
   buttonText,
@@ -15,7 +30,7 @@ export const Button = ({
   type = "",
   disabled = false,
   onClick = () => {},
-}) => {
+}: ButtonProps) => {
   const buttonVariant = isSelected
     ? "selected"
     : type

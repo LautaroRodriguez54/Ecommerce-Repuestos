@@ -2,7 +2,7 @@
 import styles from "./navBar.module.css";
 import Cart from "../icon/Cart.jsx";
 import ChevronDown from "../icon/ChevronDown.jsx";
-import { Button } from "../ui/Button/Button.jsx";
+import { Button } from "../ui/Button/Button";
 import { Menu } from "./Menu.jsx";
 import Link from "next/link";
 import { DropDown } from "./DropDown.jsx";

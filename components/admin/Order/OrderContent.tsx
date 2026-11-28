@@ -24,7 +24,7 @@ import { ComponentData } from "@/components/ui/form/ComponentData";
 import stylesAuth from "../../auth/auth.module.css";
 import { SelectBox } from "../../ui/form/SelectBox";
 import type { Order } from "@/types/api";
-import { ModalContainer } from "@/components/ui/modal/ModalContainer";
+import { Modal } from "@/components/ui/modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
 
 export const OrderContent = () => {
@@ -100,39 +100,43 @@ export const OrderContent = () => {
           submitText={isUpdating ? "Actualizando..." : "Actualizar"}
         >
           <ComponentData dataArea={stylesAuth.data} areaName="Estado">
-  <SelectBox
-    option={statusConfig
-      .filter(
-        (status) =>
-          status.value !== "ALL" &&
-          status.value !== "CANCELLED",
-      )
-      .map((status) => status.label)}
-    value={
-      statusConfig.find((status) => status.value === formStatus)?.label ?? ""
-    }
-    onChange={(e) => {
-      const selected = statusConfig.find(
-        (status) => status.label === e.target.value,
-      );
+            <SelectBox
+              option={statusConfig
+                .filter(
+                  (status) =>
+                    status.value !== "ALL" && status.value !== "CANCELLED",
+                )
+                .map((status) => status.label)}
+              value={
+                statusConfig.find((status) => status.value === formStatus)
+                  ?.label ?? ""
+              }
+              onChange={(e) => {
+                const selected = statusConfig.find(
+                  (status) => status.label === e.target.value,
+                );
 
-      if (selected && selected.value !== "ALL" && selected.value !== "CANCELLED") {
-        setFormStatus(selected.value);
-      }
-    }}
-  />
-</ComponentData>
+                if (
+                  selected &&
+                  selected.value !== "ALL" &&
+                  selected.value !== "CANCELLED"
+                ) {
+                  setFormStatus(selected.value);
+                }
+              }}
+            />
+          </ComponentData>
         </AdminModal>
       )}
       {selectedOrderItems && (
-        <ModalContainer onClose={() => setSelectedOrderItems(null)}>
+        <Modal onClose={() => setSelectedOrderItems(null)}>
           <div className={styles.itemsModalContainer}>
             <AdminTable
               title={["índice", "Producto", "Cantidad"]}
               data={itemsTableData}
             />
           </div>
-        </ModalContainer>
+        </Modal>
       )}
       {isPopUpOpen && error && <PopUp message={error} onClose={closePopUp} />}
     </>

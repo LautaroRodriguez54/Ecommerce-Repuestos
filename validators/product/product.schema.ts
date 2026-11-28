@@ -35,7 +35,7 @@ export const productSchema = z.object({
   image: z
     .string()
     .trim()
-    .url("La imagen debe ser una URL válida."),
+    .min(1, "Debe seleccionar una imagen."),
 
   compatibleYear: z
     .number({

@@ -1,8 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
-
-import ProductDetailView from "@/components/products/ProductDetailView";
+import { useParams, useSearchParams } from "next/navigation";
+import ProductDetailView from "@/components/products/detail/ProductDetailView";
 import RelatedProductList from "@/components/products/RelatedProductList";
 import {
   ProductDetailError,
@@ -13,6 +12,8 @@ import styles from "@/styles/detalleProducto.module.css";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const isEditing = searchParams.get("edit") === "true";
   const {
     product,
     relatedProducts,
@@ -23,6 +24,7 @@ export default function Page() {
     decreaseQuantity,
     increaseQuantity,
     addToCart,
+    handleProductUpdated
   } = useProductDetail(id);
 
   if (loading) return <ProductDetailLoading />;
@@ -34,11 +36,13 @@ export default function Page() {
     <main className={styles.pagina}>
       <ProductDetailView
         product={product}
+        onProductUpdated={handleProductUpdated}
         quantity={quantity}
         onDecreaseQuantity={decreaseQuantity}
         onIncreaseQuantity={increaseQuantity}
         onAddToCart={addToCart}
         cartError={cartError}
+        isEditing={isEditing}
       />
       <RelatedProductList products={relatedProducts} />
     </main>

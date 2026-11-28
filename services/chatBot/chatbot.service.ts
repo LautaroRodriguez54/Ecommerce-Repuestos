@@ -21,6 +21,30 @@ function getGeminiClient() {
   return new GoogleGenAI({ apiKey });
 }
 
+async function generateContentWithRetry(
+  generate: () => Promise<any>,
+  maxAttempts = 3,
+) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await generate();
+    } catch (error) {
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+
+      const delay = 1000 * 2 ** (attempt - 1);
+
+      console.warn(
+        `Error en Gemini. Reintento ${attempt}/${maxAttempts} en ${delay}ms.`,
+        error,
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const automotiveKnowledge = automotiveKnowledgeJson as AutomotiveKnowledge[];
@@ -38,7 +62,11 @@ type AvailableModel = { base: string; models: string[] };
 
 // Normalización
 const normalizeText = (value: string) =>
-  value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 
 const normalizeModel = (value: string) =>
   normalizeText(value).replace(/\s+/g, " ");
@@ -58,7 +86,8 @@ const normalizeDisplacement = (value: string) =>
 
 const normalizePosition = (value: string) => {
   const position = normalizeText(value);
-  if (["delantero", "delantera", "front"].includes(position)) return "delantero";
+  if (["delantero", "delantera", "front"].includes(position))
+    return "delantero";
   if (["trasero", "trasera", "rear"].includes(position)) return "trasero";
   return position;
 };
@@ -69,7 +98,9 @@ const getDriveFromModel = (model: string) => {
 };
 
 const getDisplacement = (vehicle: CompatibleVehicle) =>
-  vehicle.engineDisplacement ?? vehicle.model.match(/\b\d+(?:\.\d+)?\s*L\b/i)?.[0] ?? null;
+  vehicle.engineDisplacement ??
+  vehicle.model.match(/\b\d+(?:\.\d+)?\s*L\b/i)?.[0] ??
+  null;
 
 const getPartKeywords = (request: VehicleRequest) =>
   [...request.partKeywords, request.part]
@@ -167,6 +198,15 @@ VERSIONES:
 - Si el usuario selecciona una variante, guardala en el campo correspondiente.
 - Conservá la versión mencionada anteriormente.
 
+CAMBIO DE VEHÍCULO:
+- Si el usuario menciona una marca o modelo diferente al vehículo anterior, iniciá una nueva solicitud.
+- No conserves el año, repuesto, posición, cilindrada, tracción ni versión del vehículo anterior.
+- Conservá únicamente los datos que el usuario proporcione para el nuevo vehículo.
+- Si el usuario cambia solamente el repuesto, conservá los datos del vehículo.
+- Si menciona una variante del mismo modelo, actualizá la variante sin borrar los demás datos del vehículo.
+- Si menciona solamente una marca diferente, conservá esa marca y dejá model en null.
+- Nunca interpretes una respuesta sobre un vehículo nuevo como continuación del vehículo anterior.
+
 CONSULTAS GENERALES:
 - Si no conoce el año, dejá year en null.
 - Conservá marca y modelo aunque falten otros datos.
@@ -180,8 +220,21 @@ CONSULTAS GENERALES:
 
   try {
     const parsed = JSON.parse(response.text) as VehicleRequest;
+
+    const model = parsed.model?.trim() ?? "";
+    const version = parsed.version?.trim() ?? "";
+
+    const normalizedModel = normalizeModel(model);
+    const normalizedVersion = normalizeModel(version);
+
+    const versionAlreadyInModel =
+      normalizedVersion &&
+      (normalizedModel === normalizedVersion ||
+        normalizedModel.endsWith(` ${normalizedVersion}`));
+
     return {
       ...parsed,
+      version: versionAlreadyInModel ? null : parsed.version,
       partKeywords: parsed.partKeywords ?? [],
       positions: parsed.positions ?? [],
     };
@@ -200,7 +253,9 @@ const matchesVehicleFamily = (
 
 const getVehicleRecords = (request: VehicleRequest) =>
   automotiveKnowledge.flatMap(({ compatibleVehicles }) =>
-    compatibleVehicles.filter((vehicle) => matchesVehicleFamily(vehicle, request)),
+    compatibleVehicles.filter((vehicle) =>
+      matchesVehicleFamily(vehicle, request),
+    ),
   );
 
 const getAvailableModels = (brand: string): AvailableModel[] => {
@@ -226,7 +281,10 @@ const inferBrandFromModel = (model: string): string | null => {
   const brands = new Set(
     automotiveKnowledge
       .flatMap(({ compatibleVehicles }) => compatibleVehicles)
-      .filter((vehicle) => normalizeModelBase(vehicle.model) === normalizeModelBase(model))
+      .filter(
+        (vehicle) =>
+          normalizeModelBase(vehicle.model) === normalizeModelBase(model),
+      )
       .map(({ brand }) => brand),
   );
 
@@ -240,8 +298,9 @@ const getAvailableModelsQuestion = (
   if (!availableModels.length)
     return `Por el momento no tenemos modelos de ${brand} registrados en nuestro catálogo.`;
 
-  const details = availableModels.map(({ models }) =>
-    `• ${models[0]}${models.length > 1 ? ` (variantes: ${models.join(", ")})` : ""}`,
+  const details = availableModels.map(
+    ({ models }) =>
+      `• ${models[0]}${models.length > 1 ? ` (variantes: ${models.join(", ")})` : ""}`,
   );
 
   return `No tenemos registrado ese modelo de ${brand} en nuestro catálogo.\n\nActualmente contamos con estos modelos:\n\n${details.join("\n")}\n\n¿Sobre cuál de estos modelos querés consultar?`;
@@ -273,20 +332,27 @@ const getAvailableVariants = (request: VehicleRequest): VariantOption[] => {
     const displacement = getDisplacement(vehicle);
     const driveType = getDriveFromModel(model);
     const label =
-      displacement && !normalizeModel(model).includes(normalizeModel(displacement))
+      displacement &&
+      !normalizeModel(model).includes(normalizeModel(displacement))
         ? `${model} ${displacement}`
         : model;
 
-    options.set(`${normalizeModel(model)}:${normalizeDisplacement(displacement ?? "")}`, {
-      label,
-      model,
-      ...(displacement && { engineDisplacement: displacement }),
-      ...(driveType && { driveType }),
-    });
+    options.set(
+      `${normalizeModel(model)}:${normalizeDisplacement(displacement ?? "")}`,
+      {
+        label,
+        model,
+        ...(displacement && { engineDisplacement: displacement }),
+        ...(driveType && { driveType }),
+      },
+    );
 
     const versions = extractTrimVersions(vehicle.notes ?? "");
     for (const version of versions)
-      options.set(`version:${normalizeText(version)}`, { label: version, version });
+      options.set(`version:${normalizeText(version)}`, {
+        label: version,
+        version,
+      });
 
     const generation = normalizeText(model).match(/\bg\d+\b/);
     if (generation) {
@@ -300,23 +366,40 @@ const getAvailableVariants = (request: VehicleRequest): VariantOption[] => {
 
 // Selección de variante
 const wasAskingForVariant = (history: ChatHistoryMessage[]) => {
-  const lastAssistant = [...history].reverse().find(({ role }) => role === "assistant");
+  const lastAssistant = [...history]
+    .reverse()
+    .find(({ role }) => role === "assistant");
 
-  return !!lastAssistant &&
-    /¿cuál|cual|¿te interesa esta opción|¿te interesa esta opcion/i.test(lastAssistant.content) &&
-    /opciones|variantes?|versiones?|modelos?/i.test(lastAssistant.content);
+  return (
+    !!lastAssistant &&
+    /¿cuál|cual|¿te interesa esta opción|¿te interesa esta opcion/i.test(
+      lastAssistant.content,
+    ) &&
+    /opciones|variantes?|versiones?|modelos?/i.test(lastAssistant.content)
+  );
 };
 
 const isAffirmative = (message: string) =>
-  ["si", "claro", "correcto", "me interesa", "esa", "esa opcion", "dale", "ok", "si, esa"]
-    .includes(normalizeText(message));
+  [
+    "si",
+    "claro",
+    "correcto",
+    "me interesa",
+    "esa",
+    "esa opcion",
+    "dale",
+    "ok",
+    "si, esa",
+  ].includes(normalizeText(message));
 
 const hasExplicitVariant = (request: VehicleRequest) => {
   const model = request.model ?? "";
-  return normalizeModel(model) !== normalizeModelBase(model) ||
+  return (
+    normalizeModel(model) !== normalizeModelBase(model) ||
     !!request.engineDisplacement ||
     !!request.driveType ||
-    !!request.version;
+    !!request.version
+  );
 };
 
 const getSelectedVariant = (
@@ -335,20 +418,25 @@ const getSelectedVariant = (
   const hasSpecificModel = requestedModel !== requestedBase;
 
   const selected = variants.find((variant) => {
-    const modelMatches = hasSpecificModel &&
+    const modelMatches =
+      hasSpecificModel &&
       !!variant.model &&
       normalizeModel(variant.model) === requestedModel;
 
-    const displacementMatches = !!request.engineDisplacement &&
+    const displacementMatches =
+      !!request.engineDisplacement &&
       !!variant.engineDisplacement &&
       normalizeDisplacement(variant.engineDisplacement) ===
         normalizeDisplacement(request.engineDisplacement);
 
-    const driveMatches = !!request.driveType &&
+    const driveMatches =
+      !!request.driveType &&
       !!variant.driveType &&
-      normalizeDriveType(variant.driveType) === normalizeDriveType(request.driveType);
+      normalizeDriveType(variant.driveType) ===
+        normalizeDriveType(request.driveType);
 
-    const versionMatches = !!request.version &&
+    const versionMatches =
+      !!request.version &&
       !!variant.version &&
       normalizeText(variant.version) === normalizeText(request.version);
 
@@ -384,18 +472,23 @@ const getVariantQuestion = (
   request: VehicleRequest,
 ) => {
   const details = [
-    normalizeModel(request.model ?? "") !== normalizeModelBase(request.model ?? "")
+    normalizeModel(request.model ?? "") !==
+    normalizeModelBase(request.model ?? "")
       ? request.model
       : null,
     request.engineDisplacement,
     request.version,
     request.driveType &&
-    !normalizeModel(request.model ?? "").includes(normalizeDriveType(request.driveType))
+    !normalizeModel(request.model ?? "").includes(
+      normalizeDriveType(request.driveType),
+    )
       ? request.driveType
       : null,
   ].filter(Boolean);
 
-  const options = variants.map(({ label }, index) => `${index + 1}. ${label}`).join("\n");
+  const options = variants
+    .map(({ label }, index) => `${index + 1}. ${label}`)
+    .join("\n");
 
   if (hasExplicitVariant(request))
     return `No tenemos registrada la variante ${details.join(" ")} de ${request.brand} ${normalizeModelBase(request.model ?? "")}.\n\nEstas son las variantes que tenemos disponibles:\n\n${options}\n\n¿Alguna de estas es la tuya?`;
@@ -411,7 +504,9 @@ const applyVariant = (
 ): VehicleRequest => ({
   ...request,
   ...(variant.model && { model: variant.model }),
-  ...(variant.engineDisplacement && { engineDisplacement: variant.engineDisplacement }),
+  ...(variant.engineDisplacement && {
+    engineDisplacement: variant.engineDisplacement,
+  }),
   ...(variant.driveType && { driveType: variant.driveType }),
   ...(variant.version && { version: variant.version }),
 });
@@ -422,65 +517,98 @@ const matchesSelectedModel = (
   request: VehicleRequest,
 ) => {
   const model = request.model ?? "";
-  return normalizeModel(model) === normalizeModelBase(model) ||
-    normalizeModel(vehicle.model) === normalizeModel(model);
+  return (
+    normalizeModel(model) === normalizeModelBase(model) ||
+    normalizeModel(vehicle.model) === normalizeModel(model)
+  );
 };
 
 const matchesRequestedVehicle = (
   vehicle: CompatibleVehicle,
   request: VehicleRequest,
 ) => {
-  if (!matchesVehicleFamily(vehicle, request) || !matchesSelectedModel(vehicle, request))
+  if (
+    !matchesVehicleFamily(vehicle, request) ||
+    !matchesSelectedModel(vehicle, request)
+  )
     return false;
 
-  if (request.year &&
-    (request.year < vehicle.yearFrom || request.year > (vehicle.yearTo ?? Infinity)))
+  if (
+    request.year &&
+    (request.year < vehicle.yearFrom ||
+      request.year > (vehicle.yearTo ?? Infinity))
+  )
     return false;
 
-  if (request.engineDisplacement &&
+  if (
+    request.engineDisplacement &&
     normalizeDisplacement(request.engineDisplacement) !==
-      normalizeDisplacement(getDisplacement(vehicle) ?? ""))
+      normalizeDisplacement(getDisplacement(vehicle) ?? "")
+  )
     return false;
 
   const vehicleDrive = getDriveFromModel(vehicle.model);
-  if (request.driveType && vehicleDrive &&
-    normalizeDriveType(request.driveType) !== vehicleDrive)
+  if (
+    request.driveType &&
+    vehicleDrive &&
+    normalizeDriveType(request.driveType) !== vehicleDrive
+  )
     return false;
 
-  if (request.version &&
+  if (
+    request.version &&
     !normalizeText(vehicle.model).includes(normalizeText(request.version)) &&
-    !normalizeText(vehicle.notes ?? "").includes(normalizeText(request.version)))
+    !normalizeText(vehicle.notes ?? "").includes(normalizeText(request.version))
+  )
     return false;
 
   return true;
 };
 
-const findCompatibleParts = (request: VehicleRequest): AutomotiveKnowledge[] => {
-  if (!request.brand || !request.model || !request.year || !request.part) return [];
+const findCompatibleParts = (
+  request: VehicleRequest,
+): AutomotiveKnowledge[] => {
+  if (!request.brand || !request.model || !request.year || !request.part)
+    return [];
 
   const positions = (
-    request.positions.length ? request.positions : request.position ? [request.position] : []
+    request.positions.length
+      ? request.positions
+      : request.position
+        ? [request.position]
+        : []
   ).map(normalizePosition);
 
   const keywords = getPartKeywords(request);
 
   return automotiveKnowledge.filter((item) => {
-    if (!item.compatibleVehicles.some((vehicle) => matchesRequestedVehicle(vehicle, request)))
+    if (
+      !item.compatibleVehicles.some((vehicle) =>
+        matchesRequestedVehicle(vehicle, request),
+      )
+    )
       return false;
 
-    const searchableText = normalizeText([
-      item.name,
-      item.category,
-      item.position,
-      ...Object.values(item.technicalDetails ?? {}),
-    ].filter(Boolean).join(" "));
+    const searchableText = normalizeText(
+      [
+        item.name,
+        item.category,
+        item.position,
+        ...Object.values(item.technicalDetails ?? {}),
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
 
     const partMatches = keywords.some((words) =>
       words.every((word) => searchableText.includes(word)),
     );
 
-    return partMatches &&
-      (!positions.length || positions.includes(normalizePosition(item.position ?? "")));
+    return (
+      partMatches &&
+      (!positions.length ||
+        positions.includes(normalizePosition(item.position ?? "")))
+    );
   });
 };
 
@@ -492,38 +620,53 @@ const findProductsBySku = (parts: AutomotiveKnowledge[]) => {
 
 // Consultas exploratorias
 const isBrowseRequest = (message: string) =>
-  /\b(que repuestos|que repuesto|que tenes|que tienes|que me ofreces|para que anos|que hay|catalogo)\b/
-    .test(normalizeText(message));
+  /\b(que repuestos|que repuesto|que tenes|que tienes|que me ofreces|para que anos|que hay|catalogo)\b/.test(
+    normalizeText(message),
+  );
 
 const hasBrowseIntent = (message: string, history: ChatHistoryMessage[]) =>
   isBrowseRequest(message) ||
-  history.some(({ role, content }) => role === "user" && isBrowseRequest(content));
+  history.some(
+    ({ role, content }) => role === "user" && isBrowseRequest(content),
+  );
 
 const isUnknownYear = (message: string, history: ChatHistoryMessage[]) => {
   const answers = ["no se", "no lo se", "no recuerdo", "no me acuerdo"];
-  const lastAssistant = [...history].reverse().find(({ role }) => role === "assistant");
+  const lastAssistant = [...history]
+    .reverse()
+    .find(({ role }) => role === "assistant");
 
-  return answers.includes(normalizeText(message)) &&
+  return (
+    answers.includes(normalizeText(message)) &&
     !!lastAssistant &&
-    /de qué año|de que ano/i.test(lastAssistant.content);
+    /de qué año|de que ano/i.test(lastAssistant.content)
+  );
 };
 
 const browseVehicle = (request: VehicleRequest) => {
   const records = automotiveKnowledge.filter((item) =>
-    item.compatibleVehicles.some((vehicle) => matchesRequestedVehicle(vehicle, request)),
+    item.compatibleVehicles.some((vehicle) =>
+      matchesRequestedVehicle(vehicle, request),
+    ),
   );
 
   const keywords = getPartKeywords(request);
 
   const filteredRecords = request.part
     ? records.filter((item) => {
-        const text = normalizeText([
-          item.name,
-          item.category,
-          ...Object.values(item.technicalDetails ?? {}),
-        ].filter(Boolean).join(" "));
+        const text = normalizeText(
+          [
+            item.name,
+            item.category,
+            ...Object.values(item.technicalDetails ?? {}),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        );
 
-        return keywords.some((words) => words.every((word) => text.includes(word)));
+        return keywords.some((words) =>
+          words.every((word) => text.includes(word)),
+        );
       })
     : records;
 
@@ -587,12 +730,17 @@ export const sendMessageToGemini = async (
   if (variants.length) {
     const selected = getSelectedVariant(message, request, variants, history);
 
-    if (!selected)
-      return { reply: getVariantQuestion(variants, request), products: [] };
-
-    request = applyVariant(request, selected);
+    if (selected) {
+      request = applyVariant(request, selected);
+    } else if (variants.length === 1) {
+      request = applyVariant(request, variants[0]);
+    } else {
+      return {
+        reply: getVariantQuestion(variants, request),
+        products: [],
+      };
+    }
   }
-
   if (hasBrowseIntent(message, history) || isUnknownYear(message, history))
     return browseVehicle(request);
 

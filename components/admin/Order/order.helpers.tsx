@@ -138,7 +138,6 @@ export const mapOrdersToTable = (
         <div style={{ display: "flex", justifyContent: "center" }}>
           <Button
             buttonText={<Edit />}
-            variant="outline"
             rounded
             onClick={() => handleEdit(order)}
           />

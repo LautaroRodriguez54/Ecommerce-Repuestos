@@ -3,7 +3,7 @@ import styles from "./navBar.module.css";
 import Bars from "../icon/Bars.jsx";
 import ChevronDown from "../icon/ChevronDown.jsx";
 import XMark from "../icon/XMark.jsx";
-import { Button } from "../ui/Button/Button.jsx";
+import { Button } from "../ui/Button/Button";
 import { useState } from "react";
 import { Menu } from "./Menu.jsx";
 import { motion, AnimatePresence } from "motion/react";

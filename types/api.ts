@@ -25,7 +25,17 @@ export type Product = {
     } | null;
   } | null;
 };
-
+export type CreateProducto = {
+  name: string;
+  sku: string;
+  description: string;
+  price: number;
+  stock: number;
+  image: string;
+  compatibleYear: number;
+  categoryId: string;
+  modelId: string;
+};
 export type OrderStatus =
   | "PENDING"
   | "PAID"

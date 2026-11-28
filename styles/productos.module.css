@@ -67,6 +67,7 @@
   background-color: var(--color-background-light);
   border-radius: 12px;
   padding: 16px;
+  position: relative;
 }
 
 /* Contenido de las tarjetas del catálogo */
@@ -256,6 +257,16 @@
   .imagenProducto {
     height: 120px;
   }
+}
+.menuCatalogo{
+  display: flex;
+  justify-content: space-between;
+}
+.editBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
 }
 
 /* Pantallas muy pequeñas */

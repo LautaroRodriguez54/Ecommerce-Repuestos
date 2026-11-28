@@ -81,7 +81,6 @@ export const mapUsersToTable = (
       <div style={{ display: "flex", justifyContent: "center" }}>
         <Button
           buttonText={<Edit />}
-          variant="outline"
           rounded
           onClick={() => handleEdit(user)}
         />

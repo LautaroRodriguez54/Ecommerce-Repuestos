@@ -1,6 +1,6 @@
 "use client";
 import { AuthForm } from "../auth/AuthForm";
-import { ModalContainer } from "../ui/modal/ModalContainer";
+import { Modal } from "../ui/modal/Modal";
 import { Button } from "../ui/Button/Button";
 import stylesAuth from "../auth/auth.module.css";
 
@@ -19,20 +19,28 @@ export const AdminModal = ({
   children,
 }: Props) => {
   return (
-    <ModalContainer onClose={onClose}>
-      <AuthForm title={title}>
-        {onSubmit ? (
-          <form className={stylesAuth.form} onSubmit={onSubmit}>
-            {children}
+    <Modal onClose={onClose}>
+      <div
+        style={{
+          borderRadius: "var(--general-radius)",
+          overflow: "hidden",
+          backgroundColor: "var(--color-background-light)",
+        }}
+      >
+        <AuthForm title={title}>
+          {onSubmit ? (
+            <form className={stylesAuth.form} onSubmit={onSubmit}>
+              {children}
 
-            <div className={stylesAuth.buttonZone}>
-              <Button buttonText={submitText} variant="primary" />
-            </div>
-          </form>
-        ) : (
-          <div className={stylesAuth.form}>{children}</div>
-        )}
-      </AuthForm>
-    </ModalContainer>
+              <div className={stylesAuth.buttonZone}>
+                <Button buttonText={submitText} variant="primary" />
+              </div>
+            </form>
+          ) : (
+            <div className={stylesAuth.form}>{children}</div>
+          )}
+        </AuthForm>
+      </div>
+    </Modal>
   );
 };

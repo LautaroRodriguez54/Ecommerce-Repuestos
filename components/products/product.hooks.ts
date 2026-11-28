@@ -1,23 +1,33 @@
 "use client";
-
-import { useEffect, useState } from "react";
-
+import { useEffect, useState, type SubmitEvent } from "react";
 import { addItemCarrito } from "@/lib/api/carrito";
 import {
   getProducto,
   getProductosCatalogo,
+  createProducto,
   type CatalogProduct,
   type Producto,
 } from "@/lib/api/productos";
+import { getModelos } from "@/lib/api/modelos";
+import { getCategorias } from "@/lib/api/categorias";
 import {
   initialProductFilters,
+  PRODUCT_ERROR_MESSAGES,
+  PRODUCT_IMAGE_OPTIONS,
   type ProductFiltersValue,
 } from "./product.constants";
 import {
   filterProducts,
+  getNewProductData,
   getProductFilterOptions,
   getRelatedProducts,
+  getSelectOptions,
 } from "./product.helpers";
+
+type Option = {
+  id: string;
+  name: string;
+};
 
 export function useProductsCatalog() {
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -28,38 +38,38 @@ export function useProductsCatalog() {
     initialProductFilters,
   );
 
-  useEffect(() => {
-    const controller = new AbortController();
+  async function refreshProducts() {
+    try {
+      setError("");
+      const data = await getProductosCatalogo();
+      setProducts(data);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Ocurrió un error al cargar el catálogo.",
+      );
+    }
+  }
 
+  useEffect(() => {
     async function loadProducts() {
       try {
-        const data = await getProductosCatalogo(controller.signal);
-
-        if (!controller.signal.aborted) {
-          setProducts(data);
-        }
+        const data = await getProductosCatalogo();
+        setProducts(data);
       } catch (error) {
-        if (!controller.signal.aborted) {
-          setError(
-            error instanceof Error
-              ? error.message
-              : "Ocurrió un error al cargar el catálogo.",
-          );
-        }
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Ocurrió un error al cargar el catálogo.",
+        );
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     }
 
     void loadProducts();
-
-    return () => controller.abort();
   }, []);
-
-  const filterOptions = getProductFilterOptions(products);
-  const filteredProducts = filterProducts(products, search, filters);
 
   return {
     loading,
@@ -68,8 +78,9 @@ export function useProductsCatalog() {
     setSearch,
     filters,
     setFilters,
-    filteredProducts,
-    ...filterOptions,
+    refreshProducts,
+    filteredProducts: filterProducts(products, search, filters),
+    ...getProductFilterOptions(products),
   };
 }
 
@@ -93,15 +104,13 @@ export function useProductDetail(id: string) {
       setQuantity(1);
 
       try {
-        const product = await getProducto(id, controller.signal);
+        const data = await getProducto(id, controller.signal);
 
-        if (!Number.isFinite(Number(product.price))) {
+        if (!Number.isFinite(Number(data.price))) {
           throw new Error("La respuesta del producto no es válida.");
         }
 
-        if (!controller.signal.aborted) {
-          setProduct(product);
-        }
+        if (!controller.signal.aborted) setProduct(data);
       } catch (error) {
         if (!controller.signal.aborted) {
           setError(
@@ -111,14 +120,11 @@ export function useProductDetail(id: string) {
           );
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     void loadProduct();
-
     return () => controller.abort();
   }, [id]);
 
@@ -136,14 +142,11 @@ export function useProductDetail(id: string) {
           setRelatedProducts(getRelatedProducts(products, currentProduct));
         }
       } catch {
-        if (!controller.signal.aborted) {
-          setRelatedProducts([]);
-        }
+        if (!controller.signal.aborted) setRelatedProducts([]);
       }
     }
 
     void loadRelatedProducts();
-
     return () => controller.abort();
   }, [product]);
 
@@ -152,8 +155,13 @@ export function useProductDetail(id: string) {
   }
 
   function increaseQuantity() {
-    if (!product) return;
-    setQuantity((current) => Math.min(product.stock, current + 1));
+    if (product) {
+      setQuantity((current) => Math.min(product.stock, current + 1));
+    }
+  }
+  function handleProductUpdated(updated: Producto) {
+    setProduct(updated);
+    setQuantity((current) => Math.min(current, updated.stock));
   }
 
   async function addToCart() {
@@ -181,5 +189,85 @@ export function useProductDetail(id: string) {
     decreaseQuantity,
     increaseQuantity,
     addToCart,
+    handleProductUpdated,
+  };
+}
+
+export function useProductForm(refreshProducts: () => Promise<void>) {
+  const [models, setModels] = useState<Option[]>([]);
+  const [categories, setCategories] = useState<Option[]>([]);
+  const [modelId, setModelId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [loadingCreate, setLoadingCreate] = useState(false);
+  const [errorCreate, setErrorCreate] = useState("");
+  const [showPopUp, setShowPopUp] = useState(false);
+  const [image, setImage] = useState(PRODUCT_IMAGE_OPTIONS[0]?.value ?? "");
+
+  useEffect(() => {
+    async function loadOptions() {
+      try {
+        const [modelsData, categoriesData]: [Option[], Option[]] =
+          await Promise.all([getModelos(), getCategorias()]);
+
+        setModels(modelsData);
+        setCategories(categoriesData);
+
+        setModelId((current) => current || modelsData[0]?.id || "");
+        setCategoryId((current) => current || categoriesData[0]?.id || "");
+      } catch (error) {
+        setErrorCreate(
+          error instanceof Error
+            ? error.message
+            : PRODUCT_ERROR_MESSAGES.loadOptions,
+        );
+      }
+    }
+
+    void loadOptions();
+  }, []);
+
+  async function handleCreateProduct(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+
+    try {
+      setLoadingCreate(true);
+      setErrorCreate("");
+
+      await createProducto(
+        getNewProductData(new FormData(form), modelId, categoryId, image),
+      );
+      await refreshProducts();
+
+      form.reset();
+      setModelId(models[0]?.id ?? "");
+      setCategoryId(categories[0]?.id ?? "");
+      setImage("");
+      setShowPopUp(true);
+    } catch (error) {
+      setErrorCreate(
+        error instanceof Error ? error.message : PRODUCT_ERROR_MESSAGES.create,
+      );
+    } finally {
+      setLoadingCreate(false);
+    }
+  }
+
+  return {
+    modelId,
+    setModelId,
+    categoryId,
+    setCategoryId,
+    image,
+    setImage,
+    modelOptions: getSelectOptions(models),
+    categoryOptions: getSelectOptions(categories),
+    loadingCreate,
+    errorCreate,
+    setErrorCreate,
+    showPopUp,
+    setShowPopUp,
+    handleCreateProduct,
   };
 }

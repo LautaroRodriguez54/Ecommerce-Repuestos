@@ -10,12 +10,17 @@ export type TableProps = {
   data: TableRow[];
 };
 /* SelectBox */
+export type SelectOption = {
+  label: string;
+  value: string;
+};
+
 export type SelectBoxProps = {
-  option: string[];
+  option: (string | SelectOption)[];
   label?: string;
-  icon?: ReactNode;
-  value?: string;
-  onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
+  icon?: React.ReactNode;
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLSelectElement>) => void;
 };
 
 /*Login */

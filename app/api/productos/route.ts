@@ -19,7 +19,6 @@ import {
   forbidden,
   conflict,
 } from "@/utils/apiResponse";
-import { requireAdmin } from "@/utils/adminAuthorization";
 
 export async function GET() {
   try {
