@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminTable } from "@/components/admin/AdminTable";
-import { ModalContainer } from "@/components/ui/modal/ModalContainer";
+import { Modal } from "@/components/ui/modal/Modal";
 import { PopUp } from "@/components/ui/modal/PopUp";
 import { Button } from "@/components/ui/Button/Button";
 import Edit from "@/components/icon/Edit";
@@ -113,14 +113,14 @@ export const OrdersPanel = () => {
       )}
 
       {selectedOrderItems && (
-        <ModalContainer onClose={() => setSelectedOrderItems(null)}>
+        <Modal onClose={() => setSelectedOrderItems(null)}>
           <div className={styles.itemsModalContainer}>
             <AdminTable
               title={["ÍNDICE", "PRODUCTO", "CANTIDAD"]}
               data={mapOrderItemsToTable(selectedOrderItems)}
             />
           </div>
-        </ModalContainer>
+        </Modal>
       )}
 
       {popupMessage && (

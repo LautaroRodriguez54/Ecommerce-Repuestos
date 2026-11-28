@@ -6,7 +6,8 @@ import styles from "../../styles/productos.module.css";
 import { useAuth } from "@/components/auth/AuthContext";
 import { useState } from "react";
 import { addItemCarrito } from "@/lib/api/carrito";
-
+import { Button } from "../ui/Button/Button";
+import Edit from "../icon/Edit";
 type ProductCardProps = {
   id: string | number;
   name: string;
@@ -35,9 +36,8 @@ export default function ProductCard({
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const [cartError, setCartError] = useState("");
-
   const placeholder = "/images/product-placeholder.webp";
-  const imageSrc = !image || imageError ? placeholder : image;
+  const imageSrc = !image || !image.trim() || imageError ? placeholder : image;
 
   async function handleAddToCart() {
     if (stock === undefined || stock < 1 || adding) return;
@@ -60,9 +60,20 @@ export default function ProductCard({
       setAdding(false);
     }
   }
-
+  console.log("Producto:", name, "| Imagen:", image, id);
   return (
     <article className={`${styles.tarjeta} ${styles[variant]}`}>
+      {!loading && user?.role === "ADMIN" && (
+        <div className={styles.editBtn}>
+          <Button
+            buttonText={<Edit />}
+            rounded
+            onClick={() => {
+              window.location.href = `/productos/${id}?edit=true`;
+            }}
+          />
+        </div>
+      )}
       <Link
         href={`/productos/${id}`}
         className={styles.imagenProducto}
@@ -80,11 +91,7 @@ export default function ProductCard({
 
       <p className={styles.nombreProducto}>{name}</p>
 
-      {sku && (
-        <small className={styles.skuProducto}>
-          SKU: {sku}
-        </small>
-      )}
+      {sku && <small className={styles.skuProducto}>SKU: {sku}</small>}
 
       {hasPrice && (
         <strong className={styles.precioProducto}>

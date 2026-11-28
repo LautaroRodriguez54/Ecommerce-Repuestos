@@ -24,7 +24,7 @@ import { ComponentData } from "@/components/ui/form/ComponentData";
 import stylesAuth from "../../auth/auth.module.css";
 import { SelectBox } from "../../ui/form/SelectBox";
 import type { Order } from "@/types/api";
-import { ModalContainer } from "@/components/ui/modal/ModalContainer";
+import { Modal } from "@/components/ui/modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
 
 export const OrderContent = () => {
@@ -129,14 +129,14 @@ export const OrderContent = () => {
         </AdminModal>
       )}
       {selectedOrderItems && (
-        <ModalContainer onClose={() => setSelectedOrderItems(null)}>
+        <Modal onClose={() => setSelectedOrderItems(null)}>
           <div className={styles.itemsModalContainer}>
             <AdminTable
               title={["índice", "Producto", "Cantidad"]}
               data={itemsTableData}
             />
           </div>
-        </ModalContainer>
+        </Modal>
       )}
       {isPopUpOpen && error && <PopUp message={error} onClose={closePopUp} />}
     </>

@@ -23,6 +23,17 @@ export const arrayForm = [
   { placeHolder: "Dirección", name: "address" },
   { placeHolder: "Escribe aquí tu mensaje", name: "message" },
 ];
+export const arrayProduct = [
+  { placeHolder: "Nombre", name: "name" },
+  { placeHolder: "SKU", name: "sku" },
+  { placeHolder: "Descripción", name: "description" },
+  { placeHolder: "Modelo", name: "modelId" },
+  { placeHolder: "Categoría", name: "categoryId" },
+  { placeHolder: "Precio", name: "price" },
+  { placeHolder: "Stock", name: "stock" },
+  { placeHolder: "Imagen", name: "image" },
+  { placeHolder: "Año", name: "compatibleYear" },
+];
 export const contactData = [
   {
     title: "LINEAS ROTATIVAS",

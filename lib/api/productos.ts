@@ -100,7 +100,7 @@ export function deleteProducto(id: string) {
 }
 export async function getProductsLastMonth() {
   const date = new Date();
-  date.setMonth(date.getMonth() - 1);
+  date.setMonth(date.getMonth() - 2);
 
   return (await getProductos()).filter(
     (product) => new Date(product.createdAt) >= date

@@ -129,7 +129,7 @@
   }
   .authForm {
     order: 1;
-    border-radius: none;
+    border-radius: 0;
     gap: 4rem;
   }
 
@@ -141,9 +141,7 @@
       font-size: var(--head-fz);
     }
   }
-  .authForm {
-    border-radius: 0;
-  }
+
   .formWrapper{
     gap: 2rem;
   }
