@@ -1,4 +1,5 @@
 import { Inter, Oswald } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import type { Metadata } from "next";
 import { NavBar } from "../components/navBar/NavBar";
@@ -39,7 +40,9 @@ export default function RootLayout({
               <NavBar />
             </header>
             <main>
-              {children}
+              <Suspense fallback={<p>Cargando página...</p>}>
+                {children}
+              </Suspense>
               <ChatBot />
             </main>
           </div>
