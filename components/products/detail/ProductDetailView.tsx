@@ -8,6 +8,7 @@ import styles from "@/styles/detalleProducto.module.css";
 import { ProductEditForm } from "./ProductEditForm";
 import { ProductDeleteModal } from "./ProductDeleteModal";
 import { useProductDetail } from "./product.hooks";
+import { useAuth } from "@/components/auth/AuthContext";
 
 type ProductDetailViewProps = {
   product: Producto;
@@ -48,7 +49,7 @@ export default function ProductDetailView({
     closePopup,
     router,
   } = useProductDetail(product, onProductUpdated);
-
+  const { user, loading: authLoading } = useAuth();
   return (
     <>
       <dialog
@@ -143,9 +144,11 @@ export default function ProductDetailView({
                 ))}
               </dl>
 
-              <p className={styles.precio}>
-                {priceFormat.format(Number(displayProduct.price))}
-              </p>
+              {!authLoading && user && (
+                <p className={styles.precio}>
+                  {priceFormat.format(Number(displayProduct.price))}
+                </p>
+              )}
 
               <div className={styles.acciones}>
                 <div className={styles.cantidad}>

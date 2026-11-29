@@ -60,7 +60,6 @@ export default function ProductCard({
       setAdding(false);
     }
   }
-  console.log("Producto:", name, "| Imagen:", image, id);
   return (
     <article className={`${styles.tarjeta} ${styles[variant]}`}>
       {!loading && user?.role === "ADMIN" && (
