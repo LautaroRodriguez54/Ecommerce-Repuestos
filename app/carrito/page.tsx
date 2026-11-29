@@ -60,7 +60,7 @@ export default function Page() {
         />
       </div>
 
-      <CartRelatedProducts />
+      <CartRelatedProducts cartProductIds={items.map((item) => item.productId)} />
     </main>
   );
 }

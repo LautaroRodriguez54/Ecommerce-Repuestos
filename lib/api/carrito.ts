@@ -56,7 +56,7 @@ function toCartItem(item: ApiCartItem): CartItem {
     id: item.id,
     productId: item.productId,
     nombre: item.product.name,
-    imagen: item.product.image ?? "/horquilla1.webp",
+    imagen: item.product.image?.trim() || "/images/product-placeholder.webp",
     precio: Number(item.product.price),
     cantidad: item.quantity,
     stock: item.product.stock,

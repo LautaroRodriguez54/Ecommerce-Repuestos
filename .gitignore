@@ -20,6 +20,8 @@
 
 # Testing
 /coverage
+/playwright-report/
+/test-results/
 
 # Environment variables
 .env
@@ -65,4 +67,3 @@ chatbot-knowlege.json
 chatbot-products.json
 
 # Public documents
-/public/documents/

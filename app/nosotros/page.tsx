@@ -13,7 +13,7 @@ export default function Page() {
 
           <div className={styles.imagen}>
             <Image
-              src="/trabajador.webp"
+              src="/aboutusImages/trabajador.webp"
               alt="Trabajador en el depósito de repuestos"
               fill
               sizes="600px"

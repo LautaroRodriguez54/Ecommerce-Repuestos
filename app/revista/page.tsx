@@ -34,6 +34,7 @@ export default function Page() {
 
   return (
     <SideBarLayout
+      page="client"
       buttons={MagazineActions}
       onButtonClick={handleButtonClick}
       selectedButton={magazine.id}
