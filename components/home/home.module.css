@@ -34,12 +34,12 @@
 }
 
 .bBottom {
-  background-image: url("/banner-bottom.webp");
+  background-image: url("/homeImages/banner-bottom.webp");
   z-index: 1;
 }
 
 .bTop {
-  background-image: url("/banner-top.webp");
+  background-image: url("/homeImages/banner-top.webp");
   z-index: 2;
 }
 
@@ -48,7 +48,7 @@
   background-size: 100% auto;
 }
 .laptop {
-  background-image: url("/laptop.webp");
+  background-image: url("/homeImages/laptop.webp");
   z-index: 3;
   left: 40vw;
   top: calc(50% - 65px);
@@ -56,7 +56,7 @@
   height: 40vh;
 }
 .phone {
-  background-image: url("/phone.webp");
+  background-image: url("/homeImages/phone.webp");
   z-index: 4;
   left: 66%;
   top: 39%;
@@ -121,7 +121,7 @@
 }
 
 .viewClient {
-  background-image: url("/main-clients.webp");
+  background-image: url("/homeImages/main-clients.webp");
   background-size: auto 25%;
   height: 100vh;
   gap: 2rem;

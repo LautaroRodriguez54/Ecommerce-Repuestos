@@ -61,7 +61,7 @@ export async function getProductosCatalogo(signal?: AbortSignal) {
     id: product.id,
     name: product.name,
     sku: product.sku,
-    image: product.image ?? "/horquilla1.webp",
+    image: product.image,
     price: Number(product.price),
     stock: product.stock,
     brand: product.model?.brand?.name ?? "",

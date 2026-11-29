@@ -48,7 +48,7 @@ export async function fetchProducts(
   return result.data.map((product) => ({
     id: product.id,
     name: product.name,
-    image: product.image || "/horquilla1.webp",
+    image: product.image?.trim() || "/images/product-placeholder.webp",
     price: Number(product.price),
     brand: product.model?.brand?.name ?? "",
     category: product.category?.name ?? "",

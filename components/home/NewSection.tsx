@@ -109,7 +109,7 @@ export const NewSection = () => {
             <ProductCard
               id={product.id}
               name={product.name}
-              image={product.image ?? "/images/product-placeholder.png"}
+              image={product.image}
               price={product.price}
               variant="featured"
             />

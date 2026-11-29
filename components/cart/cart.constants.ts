@@ -13,10 +13,3 @@ export const paymentTermOptions = [
   { value: "DAYS_45", label: "45 días" },
   { value: "DAYS_60", label: "60 días" },
 ] as const;
-
-export const relatedProducts: { id: string; nombre: string; imagen: string }[] = [
-  { id: "1", nombre: "Horquilla de embrague", imagen: "/horquilla1.webp" },
-  { id: "2", nombre: "Horquilla de embrague", imagen: "/horquilla2.webp" },
-  { id: "3", nombre: "Horquilla de embrague", imagen: "/horquilla3.webp" },
-  { id: "4", nombre: "Horquilla de embrague", imagen: "/horquilla4.webp" },
-];
